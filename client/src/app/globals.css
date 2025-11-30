@@ -1,0 +1,29 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --foreground-rgb: 255, 255, 255;
+  --background-start-rgb: 0, 0, 0;
+  --background-end-rgb: 0, 0, 0;
+}
+
+body {
+  color: rgb(var(--foreground-rgb));
+  background: black;
+  min-height: 100vh;
+}
+
+@layer utilities {
+  .bg-card {
+    background-color: #111111;
+  }
+
+  .border-card {
+    border-color: #222222;
+  }
+
+  .text-secondary {
+    color: #B0B0B0;
+  }
+}

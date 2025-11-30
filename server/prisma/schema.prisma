@@ -1,0 +1,170 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String    @id @default(uuid())
+  name         String?
+  username     String?   @unique
+  email        String?   @unique
+  display_name String?   @unique
+  avatar_url   String?
+  password     String?
+  is_anonymous Boolean   @default(false)
+  created_at   DateTime  @default(now())
+  
+  ratings     Rating[]
+  poll_votes  PollVote[]
+  comments    Comment[]
+  reactions   CommentReaction[]
+  saved_comments SavedComment[]
+  notifications  Notification[] @relation("user_notifications")
+  triggered_notifications Notification[] @relation("notification_sender")
+  
+  followers   Follow[] @relation("following")
+  following   Follow[] @relation("follower")
+
+  @@map("users")
+}
+
+model Notification {
+  id          String   @id @default(uuid())
+  user_id     String   // Recipient
+  sender_id   String?  // Triggered by (optional, e.g. system msg)
+  type        String   // 'like', 'dislike', 'reply', 'mention'
+  message     String
+  resource_id String?  // ID of the comment or topic
+  resource_type String? // 'comment', 'topic'
+  is_read     Boolean  @default(false)
+  created_at  DateTime @default(now())
+
+  user        User     @relation("user_notifications", fields: [user_id], references: [id], onDelete: Cascade)
+  sender      User?    @relation("notification_sender", fields: [sender_id], references: [id])
+
+  @@map("notifications")
+}
+
+model Topic {
+  id            String   @id @default(uuid())
+  title         String
+  description   String?
+  category      String   // 'movie' or 'cricket'
+  created_by_ai Boolean  @default(true)
+  created_at    DateTime @default(now())
+  views         Int      @default(0)
+
+  poll_options    PollOption[]
+  ratings         Rating[]
+  comments        Comment[]
+  seeded_comments SeededComment[]
+
+  @@map("topics")
+}
+
+model PollOption {
+  id          String   @id @default(uuid())
+  topic_id    String
+  option_text String
+  
+  topic       Topic    @relation(fields: [topic_id], references: [id])
+  votes       PollVote[]
+
+  @@map("poll_options")
+}
+
+model PollVote {
+  id        String @id @default(uuid())
+  option_id String
+  user_id   String
+  
+  option    PollOption @relation(fields: [option_id], references: [id])
+  user      User       @relation(fields: [user_id], references: [id])
+
+  @@unique([option_id, user_id])
+  @@map("poll_votes")
+}
+
+model Rating {
+  id       String @id @default(uuid())
+  user_id  String
+  topic_id String
+  stars    Int
+  
+  user     User   @relation(fields: [user_id], references: [id])
+  topic    Topic  @relation(fields: [topic_id], references: [id])
+
+  @@unique([user_id, topic_id])
+  @@map("ratings")
+}
+
+model Comment {
+  id         String   @id @default(uuid())
+  topic_id   String
+  user_id    String
+  content    String
+  parent_id  String?
+  created_at DateTime @default(now())
+  
+  topic      Topic    @relation(fields: [topic_id], references: [id])
+  user       User     @relation(fields: [user_id], references: [id])
+  parent     Comment? @relation("CommentReplies", fields: [parent_id], references: [id])
+  replies    Comment[] @relation("CommentReplies")
+  reactions  CommentReaction[]
+  saved_by   SavedComment[]
+
+  @@map("comments")
+}
+
+model CommentReaction {
+  id         String @id @default(uuid())
+  comment_id String
+  user_id    String
+  reaction   String // 'like', 'dislike'
+  
+  comment    Comment @relation(fields: [comment_id], references: [id])
+  user       User    @relation(fields: [user_id], references: [id])
+
+  @@unique([comment_id, user_id])
+  @@map("comment_reactions")
+}
+
+model Follow {
+  id           String @id @default(uuid())
+  follower_id  String
+  following_id String
+  
+  follower     User @relation("follower", fields: [follower_id], references: [id])
+  following    User @relation("following", fields: [following_id], references: [id])
+
+  @@unique([follower_id, following_id])
+  @@map("follows")
+}
+
+model SeededComment {
+  id              String  @id @default(uuid())
+  topic_id        String
+  content         String
+  generated_by_ai Boolean @default(true)
+  
+  topic           Topic   @relation(fields: [topic_id], references: [id])
+
+  @@map("seeded_comments")
+}
+
+model SavedComment {
+  id         String   @id @default(uuid())
+  user_id    String
+  comment_id String
+  created_at DateTime @default(now())
+  
+  user       User     @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  comment    Comment  @relation(fields: [comment_id], references: [id], onDelete: Cascade)
+
+  @@unique([user_id, comment_id])
+  @@map("saved_comments")
+}
