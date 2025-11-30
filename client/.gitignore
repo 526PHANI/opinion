@@ -25,6 +25,6 @@ pnpm-debug.log*
 # local env files
 .env*.local
 .env
-
+client/.env
 # vercel
 .vercel
